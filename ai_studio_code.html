@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html
+  lang="en"
+  style="height: 100dvh; width: 100vw; overflow: hidden; margin: 0; padding: 0; background-color: #030712; color: #38bdf8; font-family: 'Courier New', monospace;"
+>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>J.A.R.V.I.S. // MK-VII</title>
+
+  <!-- iOS Full-Screen Standalone PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="J.A.R.V.I.S." />
+  <meta name="theme-color" content="#030712" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" sizes="180x180" />
+
+  <!-- Generate crisp 180x180 PNG Apple Touch Icon for iPhone 15 Home Screen -->
+  <script>
+    (function () {
+      try {
+        const c = document.createElement('canvas');
+        c.width = 180;
+        c.height = 180;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#030712';
+        ctx.fillRect(0, 0, 180, 180);
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3;
+        ctx.setLineDash([12, 6]);
+        ctx.beginPath();
+        ctx.arc(90, 90, 68, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#00f0ff';
+        ctx.lineWidth = 7;
+        ctx.setLineDash([16, 6]);
+        ctx.beginPath();
+        ctx.arc(90, 90, 52, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const g = ctx.createRadialGradient(90, 90, 2, 90, 90, 40);
+        g.addColorStop(0, '#ffffff');
+        g.addColorStop(0.4, '#00f0ff');
+        g.addColorStop(1, 'rgba(2, 132, 199, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(90, 90, 40, 0, Math.PI * 2);
+        ctx.fill();
+        document.getElementById('appleTouchIcon').href = c.toDataURL('image/png');
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      overscroll-behavior: none;
+      margin: 0;
+      padding: 0;
+      background-color: #030712;
+      color: #38bdf8;
+      font-family: 'Courier New', monospace;
+    }
+
+    button, input, select {
+      -webkit-appearance: none;
+      appearance: none;
+      font-family: 'Courier New', monospace;
+      outline: none;
+    }
+
+    .hud-grid-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background-image:
+        linear-gradient(rgba(0, 240, 255, 0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 240, 255, 0.05) 1px, transparent 1px);
+      background-size: 28px 28px;
+      -webkit-mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.95) 20%, transparent 80%);
+      mask-image: radial-gradient(circle at center, rgba(0, 0, 0, 0.95) 20%, transparent 80%);
+    }
+
+    @keyframes spinCW {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes spinCCW {
+      from { transform: rotate(360deg); }
+      to { transform: rotate(0deg); }
+    }
+    @keyframes pulseCore {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.08); opacity: 1; }
+    }
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 22px rgba(0, 240, 255, 0.55), inset 0 0 14px rgba(0, 240, 255, 0.35); }
+      50% { box-shadow: 0 0 40px rgba(0, 240, 255, 0.95), inset 0 0 22px rgba(0, 240, 255, 0.65); }
+    }
+
+    .ring-1 { animation: spinCW 18s linear infinite; }
+    .ring-2 { animation: spinCCW 11s linear infinite; }
+    .ring-3 { animation: spinCW 6s linear infinite; }
+    .reactor-core {
+      animation: pulseCore 2.6s ease-in-out infinite;
+      transition: transform 0.08s linear, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    body[data-state="listening"] .ring-1 { animation-duration: 5s; }
+    body[data-state="listening"] .ring-2 { animation-duration: 3.5s; }
+    body[data-state="listening"] .ring-3 { animation-duration: 2.2s; }
+    body[data-state="listening"] .reactor-core {
+      box-shadow: 0 0 50px #00f0ff, 0 0 85px #38bdf8, inset 0 0 26px #ffffff !important;
+      animation-duration: 0.8s;
+    }
+
+    body[data-state="speaking"] .ring-1 { animation-duration: 7s; }
+    body[data-state="speaking"] .reactor-core {
+      box-shadow: 0 0 55px #00f0ff, 0 0 90px #0284c7, inset 0 0 28px #ffffff !important;
+      animation-duration: 0.65s;
+    }
+
+    body[data-state="processing"] .ring-1,
+    body[data-state="executing"] .ring-1 { animation-duration: 2.5s; }
+    body[data-state="processing"] .ring-2,
+    body[data-state="executing"] .ring-2 { animation-duration: 1.8s; }
+
+    body[data-state="listening"] #talkBtn {
+      border-color: #22d3ee !important;
+      background: radial-gradient(circle, rgba(0, 240, 255, 0.42) 0%, rgba(6, 24, 44, 0.95) 75%) !important;
+      animation: pulseMic 1s ease-in-out infinite;
+    }
+
+    .transcript-scroll {
+      max-height: 3.9em;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .transcript-scroll::-webkit-scrollbar { display: none; }
+
+    .hidden-modal { display: none !important; }
+  </style>
+</head>
+
+<body
+  data-state="online"
+  style="height: 100dvh; width: 100vw; overflow: hidden; margin: 0; padding: 0; background-color: #030712; color: #38bdf8; font-family: 'Courier New', monospace;"
+>
+  <div class="hud-grid-overlay" aria-hidden="true"></div>
+
+  <div
+    id="jarvisRoot"
+    class="relative z-10 flex flex-col justify-between items-center"
+    style="
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      margin: 0;
+      padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) 16px;
+      background: radial-gradient(circle at center, #0c2442 0%, #030712 75%);
+      color: #38bdf8;
+      font-family: 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      box-sizing: border-box;
+    "
+  >
+    <!-- 1. TOP HEADER BAR -->
+    <header
+      class="w-full flex items-center justify-between shrink-0"
+      style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 4px 2px;"
+    >
+      <div style="display: flex; align-items: center; gap: 10px;">
+        <span
+          id="hudLed"
+          style="display: inline-block; width: 9px; height: 9px; border-radius: 9999px; background-color: #00f0ff; box-shadow: 0 0 12px #00f0ff;"
+        ></span>
+        <span style="font-size: 15px; font-weight: 700; letter-spacing: 0.16em; color: #00f0ff; text-shadow: 0 0 10px rgba(0, 240, 255, 0.7);">
+          J.A.R.V.I.S. // MK-VII
+        </span>
+      </div>
+
+      <button
+        id="settingsBtn"
+        type="button"
+        aria-label="Open Settings"
+        style="
+          width: 42px;
+          height: 42px;
+          border-radius: 9999px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background-color: rgba(6, 24, 44, 0.85);
+          border: 1px solid #00f0ff;
+          color: #00f0ff;
+          box-shadow: 0 0 16px rgba(0, 240, 255, 0.35);
+          cursor: pointer;
+        "
+      >
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- 2. CENTER PIECE: ARC REACTOR ORB + LIVE STATUS BOX -->
+    <main
+      class="w-full flex flex-col items-center justify-center"
+      style="width: 100%; flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;"
+    >
+      <div
+        id="orbTapZone"
+        role="button"
+        tabindex="0"
+        aria-label="Tap Arc Reactor to Speak"
+        style="
+          position: relative;
+          width: 228px;
+          height: 228px;
+          min-width: 228px;
+          min-height: 228px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 9999px;
+          box-shadow: 0 0 35px rgba(0, 240, 255, 0.35);
+          cursor: pointer;
+          touch-action: manipulation;
+        "
+      >
+        <svg class="ring-1" viewBox="0 0 240 240" style="position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 0 10px #00f0ff); pointer-events: none;">
+          <circle cx="120" cy="120" r="112" fill="none" stroke="#00f0ff" stroke-width="2.5" stroke-dasharray="36 14 10 14" stroke-opacity="0.9"></circle>
+          <circle cx="120" cy="120" r="104" fill="none" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 6" stroke-opacity="0.55"></circle>
+          <path d="M120 2v12M120 226v12M2 120h12M226 120h12" stroke="#00f0ff" stroke-width="2.5"></path>
+        </svg>
+
+        <svg class="ring-2" viewBox="0 0 200 200" style="position: absolute; width: 184px; height: 184px; filter: drop-shadow(0 0 8px #00f0ff); pointer-events: none;">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="#00f0ff" stroke-width="4" stroke-dasharray="22 12 6 12" stroke-opacity="0.85"></circle>
+          <circle cx="100" cy="100" r="80" fill="none" stroke="#0284c7" stroke-width="1.5" stroke-dasharray="8 8" stroke-opacity="0.8"></circle>
+        </svg>
+
+        <svg class="ring-3" viewBox="0 0 150 150" style="position: absolute; width: 140px; height: 140px; filter: drop-shadow(0 0 12px #00f0ff); pointer-events: none;">
+          <circle cx="75" cy="75" r="65" fill="none" stroke="#00f0ff" stroke-width="3" stroke-dasharray="16 8" stroke-opacity="0.95"></circle>
+          <circle cx="75" cy="75" r="54" fill="none" stroke="#e0f2fe" stroke-width="1.2" stroke-dasharray="3 7" stroke-opacity="0.7"></circle>
+        </svg>
+
+        <div
+          id="reactorCore"
+          class="reactor-core"
+          style="
+            width: 82px;
+            height: 82px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #ffffff 0%, #7dd3fc 28%, #00f0ff 60%, #0284c7 100%);
+            border: 2px solid #e0f2fe;
+            box-shadow: 0 0 35px #00f0ff, inset 0 0 18px #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+          "
+        >
+          <div style="width: 34px; height: 34px; border-radius: 9999px; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 14px #ffffff;"></div>
+        </div>
+      </div>
+
+      <!-- Live Status & Transcript Glass Panel -->
+      <section
+        aria-live="polite"
+        style="
+          width: 100%;
+          max-width: 370px;
+          background: rgba(6, 24, 44, 0.7);
+          border: 1px solid #0284c7;
+          border-radius: 12px;
+          padding: 10px 14px;
+          box-shadow: 0 0 22px rgba(2, 132, 199, 0.25), inset 0 0 14px rgba(0, 240, 255, 0.08);
+          backdrop-filter: blur(8px);
+          -webkit-backdrop-filter: blur(8px);
+        "
+      >
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+          <span
+            id="statusText"
+            style="font-size: 13px; font-weight: 700; letter-spacing: 0.2em; color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.6);"
+          >
+            ONLINE
+          </span>
+          <span id="voiceBadge" style="font-size: 10px; letter-spacing: 0.12em; color: #7dd3fc; opacity: 0.85;">
+            EN-GB SYNTH
+          </span>
+        </div>
+
+        <div class="transcript-scroll">
+          <p id="jarvisReplyText" style="margin: 0; font-size: 13px; line-height: 1.3; color: #e0f2fe;">
+            Systems nominal, Sir. Tap microphone to speak.
+          </p>
+        </div>
+
+        <div
+          id="actionBar"
+          class="hidden-modal"
+          style="
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid rgba(2, 132, 199, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+          "
+        >
+          <span id="actionDesc" style="font-size: 11px; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            Command Ready
+          </span>
+          <div style="display: flex; align-items: center; gap: 6px; flex-shrink: 0;">
+            <a
+              id="runActionBtn"
+              href="#"
+              style="
+                text-decoration: none;
+                font-size: 11px;
+                font-weight: 700;
+                letter-spacing: 0.08em;
+                color: #030712;
+                background-color: #00f0ff;
+                padding: 5px 10px;
+                border-radius: 6px;
+                box-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+              "
+            >
+              Run Action
+            </a>
+            <button
+              id="dismissActionBtn"
+              type="button"
+              aria-label="Dismiss action"
+              style="
+                width: 24px;
+                height: 24px;
+                border-radius: 6px;
+                background-color: rgba(3, 7, 18, 0.9);
+                border: 1px solid #0284c7;
+                color: #38bdf8;
+                font-size: 13px;
+                line-height: 1;
+                cursor: pointer;
+              "
+            >
+              &times;
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 3. BOTTOM CONTROL BAR -->
+    <footer
+      class="w-full shrink-0 flex flex-col items-center"
+      style="width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 4px;"
+    >
+      <div style="display: flex; align-items: center; justify-content: center; gap: 18px; width: 100%;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <button
+            id="talkBtn"
+            type="button"
+            aria-label="Tap to Speak"
+            style="
+              width: 80px;
+              height: 80px;
+              border-radius: 9999px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              background: radial-gradient(circle, rgba(0, 240, 255, 0.22) 0%, rgba(6, 24, 44, 0.95) 75%);
+              border: 2px solid #00f0ff;
+              color: #00f0ff;
+              box-shadow: 0 0 26px rgba(0, 240, 255, 0.45), inset 0 0 14px rgba(0, 240, 255, 0.25);
+              cursor: pointer;
+              touch-action: manipulation;
+            "
+          >
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00f0ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="pointer-events: none;">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+              <line x1="12" y1="19" x2="12" y2="23"></line>
+              <line x1="8" y1="23" x2="16" y2="23"></line>
+            </svg>
+          </button>
+          <span
+            id="talkBtnLabel"
+            style="font-size: 11px; font-weight: 700; letter-spacing: 0.16em; color: #00f0ff; text-shadow: 0 0 8px rgba(0, 240, 255, 0.5);"
+          >
+            TAP TO SPEAK
+          </span>
+        </div>
+
+        <button
+          id="continuousBtn"
+          type="button"
+          aria-pressed="false"
+          style="
+            padding: 10px 14px;
+            border-radius: 9999px;
+            background-color: rgba(6, 24, 44, 0.8);
+            border: 1px solid #0284c7;
+            color: #7dd3fc;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            box-shadow: 0 0 14px rgba(2, 132, 199, 0.25);
+            cursor: pointer;
+            margin-bottom: 18px;
+            touch-action: manipulation;
+          "
+        >
+          AUTO-LISTEN: OFF
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 4. SETTINGS POP-UP MODAL -->
+  <div
+    id="settingsModal"
+    class="hidden-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsTitle"
+    style="
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background-color: rgba(3, 7, 18, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    "
+  >
+    <div
+      style="
+        width: 100%;
+        max-width: 380px;
+        background-color: #051122;
+        border: 1px solid #00f0ff;
+        border-radius: 14px;
+        box-shadow: 0 0 35px rgba(0, 240, 255, 0.28);
+        overflow: hidden;
+        color: #e0f2fe;
+      "
+    >
+      <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid rgba(2, 132, 199, 0.5);">
+        <h2 id="settingsTitle" style="margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.15em; color: #00f0ff;">
+          J.A.R.V.I.S. // CONFIGURATION
+        </h2>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          aria-label="Close Settings"
+          style="
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background-color: #030712;
+            border: 1px solid #0284c7;
+            color: #00f0ff;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+          "
+        >
+          &times;
+        </button>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 14px 0;">
+        <button class="tab-btn" data-tab="keys" type="button" style="padding: 7px 4px; border-radius: 6px; border: 1px solid #00f0ff; background-color: rgba(0, 240, 255, 0.18); color: #00f0ff; font-size: 11px; font-weight: 700; cursor: pointer;">
+          API KEYS
+        </button>
+        <button class="tab-btn" data-tab="voice" type="button" style="padding: 7px 4px; border-radius: 6px; border: 1px solid #0284c7; background-color: #030712; color: #7dd3fc; font-size: 11px; font-weight: 700; cursor: pointer;">
+          VOICE
+        </button>
+        <button class="tab-btn" data-tab="ios" type="button" style="padding: 7px 4px; border-radius: 6px; border: 1px solid #0284c7; background-color: #030712; color: #7dd3fc; font-size: 11px; font-weight: 700; cursor: pointer;">
+          iOS GUIDE
+        </button>
+      </div>
+
+      <div style="padding: 12px 14px;">
+        <div class="tab-pane" data-pane="keys" style="display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <label for="geminiKeyInput" style="display: block; font-size: 11px; color: #00f0ff; margin-bottom: 4px;">GEMINI_API_KEY</label>
+            <input id="geminiKeyInput" type="password" placeholder="AIza..." autocomplete="off" style="width: 100%; padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label for="geminiModelSelect" style="display: block; font-size: 11px; color: #00f0ff; margin-bottom: 4px;">GEMINI MODEL</label>
+            <select id="geminiModelSelect" style="width: 100%; padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 13px;">
+              <option value="gemini-helium" style="background-color: #030712; color: #e0f2fe;">gemini-helium (Latest Fast)</option>
+              <option value="gemini-3.5-flash-lite" style="background-color: #030712; color: #e0f2fe;">gemini-3.5-flash-lite</option>
+              <option value="gemini-3.8-flash" style="background-color: #030712; color: #e0f2fe;">gemini-3.8-flash</option>
+              <option value="gemini-4-neon" style="background-color: #030712; color: #e0f2fe;">gemini-4-neon</option>
+              <option value="custom" style="background-color: #030712; color: #e0f2fe;">Custom Model ID...</option>
+            </select>
+            <input id="customModelInput" class="hidden-modal" type="text" placeholder="Enter custom Gemini model ID" style="width: 100%; margin-top: 6px; padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 13px;" />
+          </div>
+
+          <div>
+            <label for="silenceDelayInput" style="display: block; font-size: 11px; color: #00f0ff; margin-bottom: 4px;">
+              AUTO-STOP SILENCE: <span id="silenceDelayVal">1.4s</span>
+            </label>
+            <input id="silenceDelayInput" type="range" min="0.8" max="2.8" step="0.1" value="1.4" style="width: 100%; accent-color: #00f0ff;" />
+          </div>
+        </div>
+
+        <div class="tab-pane hidden-modal" data-pane="voice" style="display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <label for="elevenKeyInput" style="display: block; font-size: 11px; color: #00f0ff; margin-bottom: 4px;">ELEVENLABS_API_KEY (Optional)</label>
+            <input id="elevenKeyInput" type="password" placeholder="Blank = Deepest British Voice" autocomplete="off" style="width: 100%; padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 13px;" />
+          </div>
+          <div>
+            <label for="elevenVoiceInput" style="display: block; font-size: 11px; color: #00f0ff; margin-bottom: 4px;">ELEVENLABS VOICE ID (Optional)</label>
+            <input id="elevenVoiceInput" type="text" placeholder="e.g. onwK4e9ZLuTAKqWW03F9" autocomplete="off" style="width: 100%; padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 13px;" />
+          </div>
+          <div id="browserVoiceNote" style="padding: 8px 10px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; font-size: 11px; color: #7dd3fc;">
+            Scanning British English voices...
+          </div>
+        </div>
+
+        <div class="tab-pane hidden-modal" data-pane="ios" style="display: flex; flex-direction: column; gap: 8px; font-size: 11px; line-height: 1.4; color: #e0f2fe;">
+          <p style="margin: 0;">Create 1 Apple Shortcut named <strong style="color: #00f0ff;">JarvisControl</strong> receiving Text input:</p>
+          <ul style="margin: 0; padding-left: 16px;">
+            <li><code style="color: #00f0ff;">call [name]</code> &rarr; Find Contact &rarr; Call</li>
+            <li><code style="color: #00f0ff;">text [name] [msg]</code> &rarr; Send Message</li>
+            <li><code style="color: #00f0ff;">flashlight / wifi / bluetooth / app</code> &rarr; System Action</li>
+          </ul>
+          <form id="textForm" style="display: flex; gap: 6px; margin-top: 4px;">
+            <input id="textCommandInput" type="text" placeholder="Quiet text command..." autocomplete="off" style="flex: 1; padding: 7px 9px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #e0f2fe; font-size: 12px;" />
+            <button type="submit" style="padding: 7px 10px; border-radius: 8px; background-color: #00f0ff; color: #030712; font-size: 11px; font-weight: 700; cursor: pointer;">RUN</button>
+          </form>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px 14px 14px; border-top: 1px solid rgba(2, 132, 199, 0.5);">
+        <button id="testVoiceBtn" type="button" style="padding: 9px 6px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer;">
+          TEST VOICE
+        </button>
+        <button id="clearMemoryBtn" type="button" style="padding: 9px 6px; border-radius: 8px; background-color: #030712; border: 1px solid #0284c7; color: #38bdf8; font-size: 11px; font-weight: 700; cursor: pointer;">
+          RESET CHAT
+        </button>
+        <button id="saveSettingsBtn" type="button" style="padding: 9px 6px; border-radius: 8px; background-color: #00f0ff; color: #030712; font-size: 11px; font-weight: 700; cursor: pointer; box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);">
+          SAVE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 100% Inline JS (Eliminates External Script Loading Issues & iOS MediaRecorder Bugs) -->
+  <script>
+    (() => {
+      'use strict';
+
+      const SYSTEM_PROMPT =
+        "You are J.A.R.V.I.S., a polite, witty, hyper-intelligent British AI butler. Keep your spoken responses concise, natural, and address the user as 'Sir'.";
+
+      const TOOL_GUIDANCE = `
+Whenever the user asks you to do something on their iPhone (calls, FaceTime, texts, settings, flashlight, Wi-Fi, Bluetooth, Low Power Mode, alarms, timers, opening apps, playing music), ALWAYS call "execute_iphone_action" AND provide a brief spoken confirmation like "Right away, Sir." in "spoken_confirmation".
+Routing:
+- Phone call with phone digits: action_type="call", target="[digits/+]"
+- Phone call with contact name: action_type="call", target="[contact]"
+- FaceTime: action_type="facetime", target="[contact or number]"
+- Text message: action_type="text", target="[contact]", message_body="[message]"
+- All other iPhone controls: action_type="control", full_command="[full natural command]"`;
+
+      const STORAGE_KEY = 'jarvis_mk7_config';
+      const DEFAULT_CONFIG = {
+        geminiKey: '',
+        geminiModel: 'gemini-helium',
+        elevenKey: '',
+        elevenVoiceId: '',
+        silenceDelay: 1.4
+      };
+
+      let config = loadConfig();
+      let state = 'online'; // online | listening | processing | executing | speaking
+      let continuousMode = false;
+      let chatHistory = [];
+
+      // WebAudio 16kHz PCM Recorder State
+      let audioCtx = null;
+      let micStream = null;
+      let sourceNode = null;
+      let processorNode = null;
+      let pcmChunks = [];
+      let sampleRateIn = 48000;
+      let audioLevel = 0;
+      let speechDetected = false;
+      let lastSoundAt = 0;
+      let recordStartAt = 0;
+      let currentAudioEl = null;
+      let selectedGbVoice = null;
+
+      const $ = (id) => document.getElementById(id);
+      const bodyEl = document.body;
+      const hudLed = $('hudLed');
+      const reactorCore = $('reactorCore');
+      const statusTextEl = $('statusText');
+      const voiceBadgeEl = $('voiceBadge');
+      const replyTextEl = $('jarvisReplyText');
+      const actionBarEl = $('actionBar');
+      const actionDescEl = $('actionDesc');
+      const runActionBtn = $('runActionBtn');
+      const dismissActionBtn = $('dismissActionBtn');
+      const talkBtn = $('talkBtn');
+      const talkBtnLabel = $('talkBtnLabel');
+      const orbTapZone = $('orbTapZone');
+      const continuousBtn = $('continuousBtn');
+      const settingsBtn = $('settingsBtn');
+      const settingsModal = $('settingsModal');
+      const closeSettingsBtn = $('closeSettingsBtn');
+      const geminiKeyInput = $('geminiKeyInput');
+      const geminiModelSelect = $('geminiModelSelect');
+      const customModelInput = $('customModelInput');
+      const elevenKeyInput = $('elevenKeyInput');
+      const elevenVoiceInput = $('elevenVoiceInput');
+      const silenceDelayInput = $('silenceDelayInput');
+      const silenceDelayVal = $('silenceDelayVal');
+      const browserVoiceNote = $('browserVoiceNote');
+      const testVoiceBtn = $('testVoiceBtn');
+      const clearMemoryBtn = $('clearMemoryBtn');
+      const saveSettingsBtn = $('saveSettingsBtn');
+      const textForm = $('textForm');
+      const textInput = $('textCommandInput');
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      function loadConfig() {
+        try {
+          return { ...DEFAULT_CONFIG, ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') };
+        } catch {
+          return { ...DEFAULT_CONFIG };
+        }
+      }
+
+      function saveConfig(next) {
+        config = { ...config, ...next };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        refreshBadges();
+      }
+
+      function refreshBadges() {
+        voiceBadgeEl.textContent = config.elevenKey && config.elevenVoiceId ? '11LABS' : 'EN-GB SYNTH';
+        continuousBtn.textContent = continuousMode ? 'AUTO-LISTEN: ON' : 'AUTO-LISTEN: OFF';
+        continuousBtn.setAttribute('aria-pressed', String(continuousMode));
+        if (continuousMode) {
+          continuousBtn.style.borderColor = '#00f0ff';
+          continuousBtn.style.backgroundColor = 'rgba(0, 240, 255, 0.2)';
+          continuousBtn.style.color = '#00f0ff';
+          continuousBtn.style.boxShadow = '0 0 18px rgba(0, 240, 255, 0.45)';
+        } else {
+          continuousBtn.style.borderColor = '#0284c7';
+          continuousBtn.style.backgroundColor = 'rgba(6, 24, 44, 0.8)';
+          continuousBtn.style.color = '#7dd3fc';
+          continuousBtn.style.boxShadow = '0 0 14px rgba(2, 132, 199, 0.25)';
+        }
+      }
+
+      function setState(nextState) {
+        state = nextState;
+        bodyEl.setAttribute('data-state', nextState);
+        const labels = {
+          online: 'ONLINE',
+          listening: 'LISTENING...',
+          processing: 'PROCESSING...',
+          executing: 'EXECUTING COMMAND',
+          speaking: 'SPEAKING...'
+        };
+        statusTextEl.textContent = labels[nextState] || 'ONLINE';
+        talkBtnLabel.textContent = nextState === 'listening' ? 'LISTENING' : 'TAP TO SPEAK';
+
+        if (nextState === 'listening') {
+          hudLed.style.backgroundColor = '#22d3ee';
+          hudLed.style.boxShadow = '0 0 14px #22d3ee';
+        } else if (nextState === 'processing' || nextState === 'executing') {
+          hudLed.style.backgroundColor = '#fbbf24';
+          hudLed.style.boxShadow = '0 0 14px #fbbf24';
+        } else {
+          hudLed.style.backgroundColor = '#00f0ff';
+          hudLed.style.boxShadow = '0 0 12px #00f0ff';
+        }
+      }
+
+      function animateCore() {
+        if (state === 'listening') {
+          const scale = 1 + audioLevel * 0.28;
+          reactorCore.style.transform = `scale(${scale.toFixed(3)})`;
+        } else if (state === 'speaking') {
+          const wave = 1.06 + Math.sin(performance.now() * 0.015) * 0.09;
+          reactorCore.style.transform = `scale(${wave.toFixed(3)})`;
+        } else {
+          reactorCore.style.transform = '';
+        }
+        requestAnimationFrame(animateCore);
+      }
+      requestAnimationFrame(animateCore);
+
+      // Deepest British English male fallback voice
+      function resolveBritishVoice() {
+        if (!('speechSynthesis' in window)) {
+          browserVoiceNote.textContent = 'SpeechSynthesis unavailable.';
+          return null;
+        }
+        const voices = window.speechSynthesis.getVoices();
+        const gb = voices.filter((v) => v.lang && v.lang.toLowerCase().startsWith('en-gb'));
+        const priority = ['daniel', 'arthur', 'oliver', 'ryan', 'george', 'google uk english male', 'male'];
+        let best = null;
+        for (const p of priority) {
+          best = gb.find((v) => v.name.toLowerCase().includes(p));
+          if (best) break;
+        }
+        if (!best) best = gb[0] || voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('en')) || null;
+        selectedGbVoice = best;
+        browserVoiceNote.textContent = best ? `Fallback: ${best.name} (${best.lang})` : 'Default system voice active.';
+        return best;
+      }
+
+      if ('speechSynthesis' in window) {
+        resolveBritishVoice();
+        window.speechSynthesis.onvoiceschanged = resolveBritishVoice;
+      }
+
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
+
+      function stopSpeaking() {
+        if (currentAudioEl) {
+          currentAudioEl.pause();
+          currentAudioEl = null;
+        }
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+
+      async function speakText(text) {
+        if (!text) return;
+        stopSpeaking();
+        replyTextEl.textContent = text;
+        setState('speaking');
+
+        if (config.elevenKey && config.elevenVoiceId) {
+          try {
+            const res = await fetch(
+              `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(config.elevenVoiceId.trim())}`,
+              {
+                method: 'POST',
+                headers: {
+                  'xi-api-key': config.elevenKey.trim(),
+                  'Content-Type': 'application/json',
+                  Accept: 'audio/mpeg'
+                },
+                body: JSON.stringify({
+                  text,
+                  model_id: 'eleven_turbo_v2_5',
+                  voice_settings: { stability: 0.55, similarity_boost: 0.78 }
+                })
+              }
+            );
+            if (res.ok) {
+              const blob = await res.blob();
+              const url = URL.createObjectURL(blob);
+              await playAudioUrl(url);
+              URL.revokeObjectURL(url);
+              return;
+            }
+          } catch (err) {
+            console.warn('ElevenLabs fallback:', err);
+          }
+        }
+
+        await speakWithBrowser(text);
+      }
+
+      function playAudioUrl(url) {
+        return new Promise((resolve) => {
+          const audio = new Audio(url);
+          currentAudioEl = audio;
+          const timer = setTimeout(() => { currentAudioEl = null; resolve(); }, 12000);
+          const done = () => { clearTimeout(timer); currentAudioEl = null; resolve(); };
+          audio.onended = done;
+          audio.onerror = done;
+          audio.play().catch(done);
+        });
+      }
+
+      function speakWithBrowser(text) {
+        return new Promise((resolve) => {
+          if (!('speechSynthesis' in window)) return resolve();
+          let finished = false;
+          const safety = setTimeout(() => { if (!finished) { finished = true; resolve(); } }, Math.max(4500, text.length * 95));
+          const done = () => { if (!finished) { finished = true; clearTimeout(safety); resolve(); } };
+
+          const utter = new SpeechSynthesisUtterance(text);
+          const voice = selectedGbVoice || resolveBritishVoice();
+          if (voice) utter.voice = voice;
+          utter.lang = 'en-GB';
+          utter.pitch = 0.84;
+          utter.rate = 0.98;
+          utter.onend = done;
+          utter.onerror = done;
+          try {
+            window.speechSynthesis.speak(utter);
+          } catch {
+            done();
+          }
+        });
+      }
+
+      // === iPhone URL Scheme Dispatcher ===
+      function buildIosUrl(args) {
+        const type = (args.action_type || 'control').toLowerCase();
+        const target = (args.target || '').trim();
+        const msg = (args.message_body || '').trim();
+        const full = (args.full_command || '').trim();
+
+        if (type === 'call') {
+          const cleaned = target.replace(/[\s().-]/g, '');
+          if (/^\+?\d{3,}$/.test(cleaned)) {
+            return { url: `tel:${cleaned}`, label: `Call ${target}` };
+          }
+          const cmd = `call ${target}`.trim();
+          return {
+            url: `shortcuts://run-shortcut?name=JarvisControl&input=text&text=${encodeURIComponent(cmd)}`,
+            label: `Call ${target}`
+          };
+        }
+
+        if (type === 'facetime') {
+          const cleaned = target.replace(/[\s().-]/g, '');
+          const ft = /^\+?\d{3,}$/.test(cleaned) ? cleaned : encodeURIComponent(target);
+          return { url: `facetime://${ft}`, label: `FaceTime ${target}` };
+        }
+
+        if (type === 'text') {
+          const cmd = `text ${target} ${msg}`.trim();
+          return {
+            url: `shortcuts://run-shortcut?name=JarvisControl&input=text&text=${encodeURIComponent(cmd)}`,
+            label: `Text ${target}`
+          };
+        }
+
+        const shortcutCmd = full || `${target} ${msg}`.trim() || 'status';
+        return {
+          url: `shortcuts://run-shortcut?name=JarvisControl&input=text&text=${encodeURIComponent(shortcutCmd)}`,
+          label: shortcutCmd
+        };
+      }
+
+      function triggerIosAction(args) {
+        const { url, label } = buildIosUrl(args);
+        actionDescEl.textContent = label;
+        runActionBtn.href = url;
+        actionBarEl.classList.remove('hidden-modal');
+
+        try {
+          const a = document.createElement('a');
+          a.href = url;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch {
+          window.location.href = url;
+        }
+      }
+
+      dismissActionBtn.addEventListener('click', () => {
+        actionBarEl.classList.add('hidden-modal');
+      });
+
+      // === PCM 16kHz Mono WAV Encoder (Universal iOS + Gemini Compatibility) ===
+      function encodeWavBase64(chunks, srcRate) {
+        let totalLen = 0;
+        for (const c of chunks) totalLen += c.length;
+        const merged = new Float32Array(totalLen);
+        let offset = 0;
+        for (const c of chunks) {
+          merged.set(c, offset);
+          offset += c.length;
+        }
+
+        const targetRate = 16000;
+        const ratio = srcRate / targetRate;
+        const outLen = Math.max(1, Math.floor(merged.length / ratio));
+        const pcm = new Int16Array(outLen);
+        for (let i = 0; i < outLen; i++) {
+          const idx = Math.min(merged.length - 1, Math.floor(i * ratio));
+          const s = Math.max(-1, Math.min(1, merged[idx]));
+          pcm[i] = s < 0 ? s * 0x8000 : s * 0x7fff;
+        }
+
+        const wavBuffer = new ArrayBuffer(44 + pcm.length * 2);
+        const view = new DataView(wavBuffer);
+        const writeStr = (off, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + pcm.length * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, targetRate, true);
+        view.setUint32(28, targetRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, pcm.length * 2, true);
+        new Uint8Array(wavBuffer, 44).set(new Uint8Array(pcm.buffer));
+
+        const bytes = new Uint8Array(wavBuffer);
+        let binary = '';
+        const chunk = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunk) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+        }
+        return btoa(binary);
+      }
+
+      // === Gemini API ===
+      async function sendToGemini({ text, audioBase64 }) {
+        if (!config.geminiKey) {
+          openSettings('keys');
+          await speakText('Please enter your Gemini API key in Settings, Sir.');
+          setState('online');
+          return;
+        }
+
+        setState('processing');
+        const userParts = [];
+
+        if (audioBase64) {
+          userParts.push({ inlineData: { mimeType: 'audio/wav', data: audioBase64 } });
+          userParts.push({
+            text: 'Listen to the audio, understand the request, and respond concisely as J.A.R.V.I.S. Call execute_iphone_action for any iPhone control request.'
+          });
+        } else if (text) {
+          userParts.push({ text });
+        }
+
+        const body = {
+          systemInstruction: { parts: [{ text: `${SYSTEM_PROMPT}\n${TOOL_GUIDANCE}` }] },
+          contents: [...chatHistory.slice(-10), { role: 'user', parts: userParts }],
+          tools: [
+            {
+              functionDeclarations: [
+                {
+                  name: 'execute_iphone_action',
+                  description: 'Triggers an iPhone phone call, FaceTime, SMS, or iOS Shortcuts control.',
+                  parameters: {
+                    type: 'OBJECT',
+                    properties: {
+                      action_type: { type: 'STRING', enum: ['call', 'facetime', 'text', 'control'] },
+                      target: { type: 'STRING' },
+                      message_body: { type: 'STRING' },
+                      full_command: { type: 'STRING' },
+                      spoken_confirmation: { type: 'STRING' }
+                    },
+                    required: ['action_type', 'spoken_confirmation']
+                  }
+                }
+              ]
+            }
+          ],
+          generationConfig: { maxOutputTokens: 320 }
+        };
+
+        const modelId = (config.geminiModel || 'gemini-helium').trim();
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`;
+
+        try {
+          const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': config.geminiKey.trim()
+            },
+            body: JSON.stringify(body)
+          });
+
+          const data = await res.json();
+          if (!res.ok) throw new Error(data?.error?.message || `HTTP ${res.status}`);
+
+          const parts = data?.candidates?.[0]?.content?.parts || [];
+          const fnPart = parts.find((p) => p.functionCall);
+          const spokenText = parts.filter((p) => p.text).map((p) => p.text.trim()).filter(Boolean).join(' ');
+
+          chatHistory.push({ role: 'user', parts: [{ text: text || '[Voice command]' }] });
+
+          if (fnPart) {
+            const args = fnPart.functionCall.args || {};
+            const confirmLine = spokenText || args.spoken_confirmation || 'Right away, Sir.';
+            chatHistory.push({ role: 'model', parts: [{ text: confirmLine }] });
+            setState('executing');
+            triggerIosAction(args);
+            await speakText(confirmLine);
+          } else {
+            const reply = spokenText || 'At your service, Sir.';
+            chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+            await speakText(reply);
+          }
+        } catch (err) {
+          console.error(err);
+          replyTextEl.textContent = `System Error: ${err.message}`;
+          await speakText('Apologies, Sir. I encountered an issue connecting to my neural core.');
+        }
+
+        if (continuousMode) startListening();
+        else setState('online');
+      }
+
+      // === Microphone Capture (Clean Start/Release Per Turn for iOS) ===
+      function cleanupMic() {
+        audioLevel = 0;
+        if (processorNode) {
+          try { processorNode.disconnect(); } catch {}
+          processorNode.onaudioprocess = null;
+          processorNode = null;
+        }
+        if (sourceNode) {
+          try { sourceNode.disconnect(); } catch {}
+          sourceNode = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach((t) => t.stop());
+          micStream = null;
+        }
+      }
+
+      async function startListening() {
+        if (state === 'listening') return;
+        stopSpeaking();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          replyTextEl.textContent = 'Microphone requires HTTPS in Safari, Sir. Use iOS Guide -> Text Command or host via HTTPS.';
+          continuousMode = false;
+          refreshBadges();
+          setState('online');
+          return;
+        }
+
+        setState('listening');
+        replyTextEl.textContent = 'Listening, Sir... Tap again when finished.';
+
+        try {
+          const ctx = ensureAudioContext();
+          micStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          });
+
+          if (ctx.state === 'suspended') await ctx.resume();
+          sampleRateIn = ctx.sampleRate || 48000;
+          pcmChunks = [];
+          speechDetected = false;
+          recordStartAt = performance.now();
+          lastSoundAt = recordStartAt;
+
+          sourceNode = ctx.createMediaStreamSource(micStream);
+          processorNode = ctx.createScriptProcessor(4096, 1, 1);
+
+          processorNode.onaudioprocess = (ev) => {
+            if (state !== 'listening') return;
+            const input = ev.inputBuffer.getChannelData(0);
+            pcmChunks.push(new Float32Array(input));
+
+            let sum = 0;
+            for (let i = 0; i < input.length; i++) sum += input[i] * input[i];
+            const rms = Math.sqrt(sum / input.length);
+            audioLevel = Math.min(1, rms * 9);
+
+            const now = performance.now();
+            if (rms > 0.018) {
+              speechDetected = true;
+              lastSoundAt = now;
+            } else if (speechDetected && now - lastSoundAt > config.silenceDelay * 1000) {
+              finishListening(false);
+            }
+          };
+
+          sourceNode.connect(processorNode);
+          processorNode.connect(ctx.destination);
+        } catch (err) {
+          console.error('Mic error:', err);
+          cleanupMic();
+          replyTextEl.textContent = `Mic blocked (${err.name || 'Permission'}). Allow Microphone in Safari Settings, Sir.`;
+          continuousMode = false;
+          refreshBadges();
+          setState('online');
+        }
+      }
+
+      async function finishListening(discard) {
+        if (state !== 'listening') return;
+        const chunks = pcmChunks.slice();
+        pcmChunks = [];
+        cleanupMic();
+
+        if (discard || !chunks.length || performance.now() - recordStartAt < 250) {
+          setState('online');
+          return;
+        }
+
+        const audioBase64 = encodeWavBase64(chunks, sampleRateIn);
+        await sendToGemini({ audioBase64 });
+      }
+
+      // === Tap-to-Speak & Controls ===
+      function handleTalkToggle(e) {
+        if (e) e.preventDefault();
+        ensureAudioContext();
+
+        if (state === 'listening') {
+          finishListening(false);
+        } else if (state === 'speaking') {
+          stopSpeaking();
+          setState('online');
+        } else if (state === 'online') {
+          startListening();
+        }
+      }
+
+      talkBtn.addEventListener('click', handleTalkToggle);
+      orbTapZone.addEventListener('click', handleTalkToggle);
+
+      continuousBtn.addEventListener('click', () => {
+        ensureAudioContext();
+        continuousMode = !continuousMode;
+        refreshBadges();
+        if (continuousMode && state === 'online') {
+          startListening();
+        } else if (!continuousMode && state === 'listening') {
+          finishListening(true);
+        }
+      });
+
+      function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === tabName;
+          b.style.borderColor = active ? '#00f0ff' : '#0284c7';
+          b.style.backgroundColor = active ? 'rgba(0, 240, 255, 0.18)' : '#030712';
+          b.style.color = active ? '#00f0ff' : '#7dd3fc';
+        });
+        document.querySelectorAll('.tab-pane').forEach((p) => {
+          p.classList.toggle('hidden-modal', p.dataset.pane !== tabName);
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+
+      function openSettings(tab = 'keys') {
+        geminiKeyInput.value = config.geminiKey;
+        elevenKeyInput.value = config.elevenKey;
+        elevenVoiceInput.value = config.elevenVoiceId;
+        silenceDelayInput.value = config.silenceDelay;
+        silenceDelayVal.textContent = `${config.silenceDelay}s`;
+
+        const hasPreset = Array.from(geminiModelSelect.options).some((o) => o.value === config.geminiModel);
+        if (hasPreset) {
+          geminiModelSelect.value = config.geminiModel;
+          customModelInput.classList.add('hidden-modal');
+        } else {
+          geminiModelSelect.value = 'custom';
+          customModelInput.value = config.geminiModel;
+          customModelInput.classList.remove('hidden-modal');
+        }
+
+        resolveBritishVoice();
+        switchTab(tab);
+        settingsModal.classList.remove('hidden-modal');
+      }
+
+      geminiModelSelect.addEventListener('change', () => {
+        customModelInput.classList.toggle('hidden-modal', geminiModelSelect.value !== 'custom');
+      });
+
+      silenceDelayInput.addEventListener('input', () => {
+        silenceDelayVal.textContent = `${silenceDelayInput.value}s`;
+      });
+
+      settingsBtn.addEventListener('click', () => openSettings('keys'));
+      closeSettingsBtn.addEventListener('click', () => settingsModal.classList.add('hidden-modal'));
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) settingsModal.classList.add('hidden-modal');
+      });
+
+      saveSettingsBtn.addEventListener('click', () => {
+        const model =
+          geminiModelSelect.value === 'custom'
+            ? customModelInput.value.trim() || DEFAULT_CONFIG.geminiModel
+            : geminiModelSelect.value;
+
+        saveConfig({
+          geminiKey: geminiKeyInput.value.trim(),
+          geminiModel: model,
+          elevenKey: elevenKeyInput.value.trim(),
+          elevenVoiceId: elevenVoiceInput.value.trim(),
+          silenceDelay: parseFloat(silenceDelayInput.value) || 1.4
+        });
+
+        settingsModal.classList.add('hidden-modal');
+        replyTextEl.textContent = 'Configuration saved, Sir.';
+      });
+
+      testVoiceBtn.addEventListener('click', async () => {
+        ensureAudioContext();
+        saveConfig({
+          elevenKey: elevenKeyInput.value.trim(),
+          elevenVoiceId: elevenVoiceInput.value.trim()
+        });
+        await speakText('All systems online and at your command, Sir.');
+        setState('online');
+      });
+
+      clearMemoryBtn.addEventListener('click', () => {
+        chatHistory = [];
+        actionBarEl.classList.add('hidden-modal');
+        settingsModal.classList.add('hidden-modal');
+        replyTextEl.textContent = 'Memory banks cleared, Sir.';
+      });
+
+      textForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const val = textInput.value.trim();
+        if (!val) return;
+        ensureAudioContext();
+        textInput.value = '';
+        settingsModal.classList.add('hidden-modal');
+        await sendToGemini({ text: val });
+      });
+
+      refreshBadges();
+      setState('online');
+    })();
+  </script>
+</body>
+</html>
